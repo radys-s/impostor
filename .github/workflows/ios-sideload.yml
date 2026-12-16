@@ -15,8 +15,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 40
     env:
-      # Empty until the impostor-ai worker is deployed; the AI plugin then says so.
-      AI_URL: ''
+      # Deployed impostor-ai worker (see worker/README.md).
+      AI_URL: 'https://impostor-ai.gymzapisnik-ai.workers.dev'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
