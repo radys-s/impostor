@@ -355,6 +355,71 @@ describe("POST /words", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("stops one IP after WORDS_PER_CLIENT requests even with new install IDs", async () => {
+    // 30 accepted requests, each from a fresh install ID but the same IP.
+    const replies = Array.from({ length: 30 }, () => reply(entries(15)));
+    const { env, calls, kv } = makeEnv(replies, { GLOBAL_DAILY_CAP: "1000" });
+    const ip = { "CF-Connecting-IP": "203.0.113.7" };
+    const installId = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    for (let i = 0; i < 30; i++) {
+      const res = await handle(
+        post({ ...goodBody, installId: installId(i) }, ip),
+        env,
+        NOW,
+      );
+      expect(res.status).toBe(200);
+    }
+    // 30 requests x CALLS_PER_REQUEST (2) reserved global calls.
+    expect(kv.data.get("g:2026-10-17")).toBe("60");
+
+    const res = await handle(
+      post({ ...goodBody, installId: installId(30) }, ip),
+      env,
+      NOW,
+    );
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { error: { code: string } }).error.code)
+      .toBe("quota_install");
+    expect(calls).toHaveLength(30);
+    // The refused request consumed neither the global nor the client budget.
+    expect(kv.data.get("g:2026-10-17")).toBe("60");
+    const clientKeys = [...kv.data.keys()].filter((k) =>
+      k.startsWith("c:2026-10-17:"),
+    );
+    expect(clientKeys).toHaveLength(1);
+    expect(kv.data.get(clientKeys[0])).toBe("30");
+  });
+
+  it("gives each IP its own allowance", async () => {
+    const replies = Array.from({ length: 3 }, () => reply(entries(15)));
+    const { env } = makeEnv(replies, {
+      WORDS_PER_CLIENT: "1",
+      GLOBAL_DAILY_CAP: "1000",
+    });
+    const a = { "CF-Connecting-IP": "203.0.113.7" };
+    const b = { "CF-Connecting-IP": "198.51.100.9" };
+    const installId = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    expect(
+      (await handle(post({ ...goodBody, installId: installId(0) }, a), env, NOW))
+        .status,
+    ).toBe(200);
+    const again = await handle(
+      post({ ...goodBody, installId: installId(1) }, a),
+      env,
+      NOW,
+    );
+    expect(again.status).toBe(429);
+    expect(((await again.json()) as { error: { code: string } }).error.code)
+      .toBe("quota_install");
+    // A different IP starts with its own allowance.
+    expect(
+      (await handle(post({ ...goodBody, installId: installId(2) }, b), env, NOW))
+        .status,
+    ).toBe(200);
+  });
+
   it("marks the day exhausted after error 4006 and stops calling the model", async () => {
     const err = new Error(
       "4006: you have used up your daily free allocation of 10,000 neurons",

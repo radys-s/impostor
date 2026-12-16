@@ -20,6 +20,7 @@ export interface Env {
   QUOTA: QuotaStore;
   MODEL?: string;
   WORDS_PER_INSTALL?: string;
+  WORDS_PER_CLIENT?: string;
   GLOBAL_DAILY_CAP?: string;
 }
 
@@ -217,12 +218,14 @@ export async function handle(
     env.QUOTA,
     {
       perInstall: limitOf(env.WORDS_PER_INSTALL, 15),
+      perClient: limitOf(env.WORDS_PER_CLIENT, 30),
       global: limitOf(env.GLOBAL_DAILY_CAP, 150),
     },
     parsed.installId,
     now,
+    request.headers.get("CF-Connecting-IP") || "unknown",
   );
-  if (quota === "install") {
+  if (quota === "install" || quota === "client") {
     return fail(
       "quota_install",
       "Dnešní limit AI témat je vyčerpaný. Zkus to zítra, nebo hraj s vestavěnými balíčky.",

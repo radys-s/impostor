@@ -20,6 +20,9 @@ id = "REPLACE_WITH_KV_NAMESPACE_ID"
 MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 # Word-generation requests per install per UTC day.
 WORDS_PER_INSTALL = "15"
+# Word-generation requests per network client (CF-Connecting-IP) per UTC day.
+# Stops one client from draining the shared cap by rotating install IDs.
+WORDS_PER_CLIENT = "30"
 # Reserved model calls per UTC day for everybody (2 per request for a retry).
 # KV counts are approximate under concurrent traffic; the Workers Free plan is
 # the cost boundary.
