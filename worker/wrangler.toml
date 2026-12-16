@@ -9,12 +9,12 @@ compatibility_date = "2026-10-01"
 [ai]
 binding = "AI"
 
-# Daily quota counters.
-# PLACEHOLDER: before the first deploy run `npx wrangler kv namespace create QUOTA`
-# on the target Cloudflare account and replace the id below with the returned one.
+# Daily quota counters (namespace "impostor-ai-quota"). To deploy on another
+# account, run `npx wrangler kv namespace create impostor-ai-quota` and put the
+# returned id here.
 [[kv_namespaces]]
 binding = "QUOTA"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "a509ef9157d04b3dab54d0bd57abd4e0"
 
 [vars]
 MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
