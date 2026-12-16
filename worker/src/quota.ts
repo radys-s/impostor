@@ -13,6 +13,8 @@ export interface QuotaStore {
 
 export interface Limits {
   perInstall: number;
+  /** Per network client (IP). Omitted means no limit. */
+  perClient?: number;
   global: number;
 }
 
@@ -29,30 +31,52 @@ async function read(store: QuotaStore, key: string): Promise<number> {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-export type QuotaResult = "ok" | "install" | "global";
+export type QuotaResult = "ok" | "install" | "client" | "global";
 
 /**
- * Checks and reserves one request for [installId]. Also reserves both possible
- * model calls in the global counter upfront: KV permits only one write per key
- * per second. Unused retries stay reserved.
+ * KV key for one network client on one day. The raw IP is not stored, only a
+ * SHA-256 of the address and the UTC day. That is pseudonymous, not anonymous
+ * (the IPv4 space can be brute-forced), and the key expires with the TTL.
+ */
+async function clientKey(ip: string, day: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`${ip}:${day}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hex = Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  return `c:${day}:${hex}`;
+}
+
+/**
+ * Checks and reserves one request for [installId] and for the network client
+ * [clientIp]. Also reserves both possible model calls in the global counter
+ * upfront: KV permits only one write per key per second. Unused retries stay
+ * reserved. A refused request writes nothing, so it does not consume the
+ * global budget.
  */
 export async function reserve(
   store: QuotaStore,
   limits: Limits,
   installId: string,
   now: Date,
+  clientIp = "unknown",
 ): Promise<QuotaResult> {
   const day = dayOf(now);
   const installKey = `i:${day}:${installId.toLowerCase()}`;
+  const client = await clientKey(clientIp, day);
   const globalKey = `g:${day}`;
-  const [mine, all] = await Promise.all([
+  const perClient = limits.perClient ?? Infinity;
+  const [mine, fromClient, all] = await Promise.all([
     read(store, installKey),
+    read(store, client),
     read(store, globalKey),
   ]);
   if (mine >= limits.perInstall) return "install";
+  if (fromClient >= perClient) return "client";
   if (all + CALLS_PER_REQUEST > limits.global) return "global";
   await Promise.all([
     store.put(installKey, String(mine + 1), { expirationTtl: TTL }),
+    store.put(client, String(fromClient + 1), { expirationTtl: TTL }),
     store.put(globalKey, String(all + CALLS_PER_REQUEST), {
       expirationTtl: TTL,
     }),
