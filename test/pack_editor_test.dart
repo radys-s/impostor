@@ -87,4 +87,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nové slovo'), findsNothing);
   });
+
+  testWidgets('the selected pack icon stays readable on the selected chip', (tester) async {
+    await pumpPackEditor(tester);
+    final scheme = Theme.of(tester.element(find.byType(PackEditorScreen))).colorScheme;
+    final selected = tester.widget<ChoiceChip>(find.byWidgetPredicate((w) => w is ChoiceChip && w.selected));
+    final icon = selected.label as Icon;
+    expect(icon.color, scheme.onPrimary);
+  });
 }

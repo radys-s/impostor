@@ -214,7 +214,11 @@ class _PackEditorScreenState extends State<PackEditorScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          label: Icon(PackIcons.of(e), size: 22, semanticLabel: 'Ikona ${PackIcons.editorChoices.indexOf(e) + 1}'),
+                          label: Icon(
+                            PackIcons.of(e),
+                            size: 22,
+                            color: _emoji == e ? Theme.of(context).colorScheme.onPrimary : null,
+                            semanticLabel: 'Ikona ${PackIcons.editorChoices.indexOf(e) + 1}'),
                           showCheckmark: false,
                           selected: _emoji == e,
                           onSelected: (_) => _changed(() => _emoji = e),
