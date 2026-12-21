@@ -12,9 +12,13 @@ import '../ui/widgets.dart';
 /// Native plugin store. Features ship inside the app and work offline once
 /// switched on; word packs are downloaded from the public repo.
 class StoreScreen extends StatefulWidget {
-  const StoreScreen({super.key, this.client});
+  const StoreScreen({super.key, this.client, this.aiAvailable});
 
   final StoreClient? client;
+
+  /// Whether the AI plugin can be installed in this build.
+  /// Defaults to [AiClient.configured] (no `--dart-define=AI_URL` in this build).
+  final bool? aiAvailable;
 
   @override
   State<StoreScreen> createState() => _StoreScreenState();
@@ -22,6 +26,7 @@ class StoreScreen extends StatefulWidget {
 
 class _StoreScreenState extends State<StoreScreen> {
   late final StoreClient _client = widget.client ?? StoreClient();
+  bool get _aiAvailable => widget.aiAvailable ?? AiClient.configured;
   List<StoreItem>? _packs;
   String? _error;
   bool _loading = true;
@@ -127,10 +132,12 @@ class _StoreScreenState extends State<StoreScreen> {
                   child: _StoreTile(
                     icon: f.icon,
                     title: f.name,
-                    description: f == FeaturePlugin.ai && !AiClient.configured
+                    description: f == FeaturePlugin.ai && !_aiAvailable
                         ? '${f.description} Server zatím není zapojený.'
                         : f.description,
                     installed: state.has(f),
+                    // Unavailable and not installed: no install button, only a note.
+                    available: f != FeaturePlugin.ai || _aiAvailable,
                     onTap: () => _toggleFeature(f),
                   ),
                 ),
@@ -179,6 +186,7 @@ class _StoreTile extends StatelessWidget {
     required this.description,
     required this.installed,
     required this.onTap,
+    this.available = true,
     this.badge,
     this.meta,
     this.busy = false,
@@ -188,6 +196,10 @@ class _StoreTile extends StatelessWidget {
   final String title;
   final String description;
   final bool installed;
+
+  /// False: the plugin cannot be installed (e.g. no AI server in this build).
+  /// Already-installed plugins keep the remove button regardless.
+  final bool available;
   final VoidCallback onTap;
   final String? badge;
   final String? meta;
@@ -240,7 +252,13 @@ class _StoreTile extends StatelessWidget {
                   Text(meta!, style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 12)),
                 ],
                 const SizedBox(height: 10),
-                _InstallButton(installed: installed, busy: busy, onTap: onTap, title: title),
+                if (installed || available)
+                  _InstallButton(installed: installed, busy: busy, onTap: onTap, title: title)
+                else
+                  Text(
+                    'V této verzi zatím není k dispozici',
+                    style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 12),
+                  ),
               ],
             ),
           ),
