@@ -379,7 +379,7 @@ class _Phases extends StatelessWidget {
             children: [
               IconBadge(icon, size: 40),
               const SizedBox(height: 6),
-              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
+              Text(label, style: TextStyle(fontSize: TextSizes.caption, fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
             ],
           ),
         ],
@@ -419,7 +419,12 @@ class _EventCard extends StatelessWidget {
               children: [
                 Text(
                   'EVENT KOLA',
-                  style: TextStyle(fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800, color: colors.first),
+                  style: TextStyle(
+                    fontSize: TextSizes.caption,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w800,
+                    color: legibleOn(colors.first, scheme.surfaceContainerHighest, ink: scheme.onSurface),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(event.title, style: Theme.of(context).textTheme.titleLarge),

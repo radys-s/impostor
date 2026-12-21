@@ -287,7 +287,7 @@ class _PresetCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: TextSizes.caption,
                   height: 1.25,
                   color: selected ? Colors.white.withValues(alpha: 0.9) : scheme.onSurfaceVariant,
                 ),

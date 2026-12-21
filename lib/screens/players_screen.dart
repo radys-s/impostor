@@ -195,7 +195,7 @@ class _PlayersScreenState extends State<PlayersScreen> {
                         Flexible(
                           child: Text(
                             'Klepni na jméno a přejmenuj · táhni a změň pořadí',
-                            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                            style: TextStyle(fontSize: TextSizes.hint, color: Theme.of(context).colorScheme.onSurfaceVariant),
                           ),
                         ),
                       ],

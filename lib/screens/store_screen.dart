@@ -240,7 +240,7 @@ class _StoreTile extends StatelessWidget {
                           color: Party.red.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(badge!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Party.red)),
+                        child: Text(badge!, style: const TextStyle(fontSize: TextSizes.caption, fontWeight: FontWeight.w900, color: Party.red)),
                       ),
                     ],
                   ],
@@ -249,7 +249,7 @@ class _StoreTile extends StatelessWidget {
                 Text(description, style: TextStyle(color: scheme.onSurfaceVariant)),
                 if (meta != null) ...[
                   const SizedBox(height: 2),
-                  Text(meta!, style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 12)),
+                  Text(meta!, style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: TextSizes.caption)),
                 ],
                 const SizedBox(height: 10),
                 if (installed || available)
@@ -257,7 +257,7 @@ class _StoreTile extends StatelessWidget {
                 else
                   Text(
                     'V této verzi zatím není k dispozici',
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 12),
+                    style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: TextSizes.caption),
                   ),
               ],
             ),
