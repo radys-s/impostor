@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
+import '../logic/countdown.dart';
 import '../logic/events.dart';
 import '../logic/game_engine.dart';
 import '../models/play_context.dart';
@@ -12,6 +13,7 @@ import '../ui/motion.dart';
 import '../ui/roles.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import '../util/keep_awake.dart';
 import 'result_screen.dart';
 import 'vote_screen.dart';
 
@@ -25,46 +27,68 @@ class RoundScreen extends StatefulWidget {
   State<RoundScreen> createState() => _RoundScreenState();
 }
 
-class _RoundScreenState extends State<RoundScreen> {
-  Timer? _timer;
-  late final int _total;
-  late int _remaining;
-  bool _running = false;
+class _RoundScreenState extends State<RoundScreen> with WidgetsBindingObserver {
+  late final Countdown _countdown;
+
+  /// Repaints the ring while the countdown runs. Time itself comes from the
+  /// countdown's deadline, so a ticker paused by the OS loses nothing.
+  Timer? _ticker;
+  bool _awake = false;
 
   @override
   void initState() {
     super.initState();
-    _total = widget.round.eventTimer ?? AppScope.read(context).gameSettings.timerSeconds;
-    _remaining = _total;
+    _countdown = Countdown(widget.round.eventTimer ?? AppScope.read(context).gameSettings.timerSeconds);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _stopTicking();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _ticker != null) _onTick();
+  }
+
+  void _setAwake(bool on) {
+    if (_awake == on) return;
+    _awake = on;
+    KeepAwake.set(on);
+  }
+
+  void _stopTicking() {
+    _ticker?.cancel();
+    _ticker = null;
+    _setAwake(false);
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    setState(() {});
+    if (_countdown.finished) {
+      _stopTicking();
+      buzz(AppScope.read(context).appSettings.haptics);
+    }
+  }
+
   void _toggleTimer() {
-    tick(AppScope.read(context).appSettings.haptics);
-    if (_running) {
-      _timer?.cancel();
-      setState(() => _running = false);
-      return;
+    final settings = AppScope.read(context).appSettings;
+    tick(settings.haptics);
+    if (_countdown.running) {
+      _countdown.pause();
+      _stopTicking();
+    } else if (_countdown.finished) {
+      _countdown.reset();
+    } else {
+      _countdown.start();
+      _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => _onTick());
+      _setAwake(settings.keepScreenOn);
     }
-    if (_remaining <= 0) {
-      setState(() => _remaining = _total);
-      return;
-    }
-    setState(() => _running = true);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      setState(() => _remaining--);
-      if (_remaining <= 0) {
-        t.cancel();
-        setState(() => _running = false);
-        buzz(AppScope.read(context).appSettings.haptics);
-      }
-    });
+    setState(() {});
   }
 
   Future<void> _leave() async {
@@ -80,7 +104,7 @@ class _RoundScreenState extends State<RoundScreen> {
       ),
     );
     if (leave == true && mounted) {
-      _timer?.cancel();
+      _stopTicking();
       Navigator.of(context).pop();
     }
   }
@@ -128,7 +152,7 @@ class _RoundScreenState extends State<RoundScreen> {
   }
 
   void _finish() {
-    _timer?.cancel();
+    _stopTicking();
     final state = AppScope.read(context);
     final page = state.votingOn ? VoteScreen(round: widget.round) : ResultScreen(round: widget.round);
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => page));
@@ -139,7 +163,7 @@ class _RoundScreenState extends State<RoundScreen> {
     final state = AppScope.of(context);
     final ctx = state.playContext;
     final round = widget.round;
-    final hasTimer = _total > 0;
+    final hasTimer = _countdown.total > 0;
 
     return PopScope(
       canPop: false,
@@ -204,9 +228,9 @@ class _RoundScreenState extends State<RoundScreen> {
                 const SizedBox(height: 16),
                 Center(
                   child: _TimerRing(
-                    total: _total,
-                    remaining: _remaining,
-                    running: _running,
+                    total: _countdown.total,
+                    remaining: _countdown.remaining,
+                    running: _countdown.running,
                     onTap: _toggleTimer,
                   ),
                 ),

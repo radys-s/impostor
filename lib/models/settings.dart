@@ -110,19 +110,26 @@ class GameSettings {
 
 /// App-wide preferences from the Settings screen.
 class AppSettings {
-  const AppSettings({this.inAppVoting = false, this.haptics = true});
+  const AppSettings({this.inAppVoting = false, this.haptics = true, this.keepScreenOn = false});
 
   /// false = players vote out loud and the app only reveals (default).
   final bool inAppVoting;
   final bool haptics;
 
-  AppSettings copyWith({bool? inAppVoting, bool? haptics}) =>
-      AppSettings(inAppVoting: inAppVoting ?? this.inAppVoting, haptics: haptics ?? this.haptics);
+  /// Hold a wake lock while the round timer runs (opt-in: it costs battery).
+  final bool keepScreenOn;
+
+  AppSettings copyWith({bool? inAppVoting, bool? haptics, bool? keepScreenOn}) => AppSettings(
+        inAppVoting: inAppVoting ?? this.inAppVoting,
+        haptics: haptics ?? this.haptics,
+        keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+      );
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
         inAppVoting: json['inAppVoting'] as bool? ?? false,
         haptics: json['haptics'] as bool? ?? true,
+        keepScreenOn: json['keepScreenOn'] as bool? ?? false,
       );
 
-  Map<String, dynamic> toJson() => {'inAppVoting': inAppVoting, 'haptics': haptics};
+  Map<String, dynamic> toJson() => {'inAppVoting': inAppVoting, 'haptics': haptics, 'keepScreenOn': keepScreenOn};
 }
