@@ -75,17 +75,26 @@ class _PackEditorScreenState extends State<PackEditorScreen> {
   }
 
   Future<void> _editWord([int? index]) async {
-    final result = await showDialog<WordEntry>(
-      context: context,
-      builder: (_) => _WordDialog(entry: index == null ? null : _words[index]),
-    );
-    if (result == null || result.word.isEmpty) return;
-    final duplicate = _words.indexed.any((e) => e.$1 != index && normalizeWord(e.$2.word) == normalizeWord(result.word));
+    do {
+      final result = await showDialog<_WordResult>(
+        context: context,
+        builder: (_) => _WordDialog(entry: index == null ? null : _words[index]),
+      );
+      if (result == null || result.entry.word.isEmpty) return;
+      // Enter on a new word saves and keeps adding; editing never reopens.
+      final keepGoing = index == null && result.entered;
+      _applyWord(index, result.entry);
+      if (!keepGoing) return;
+    } while (true);
+  }
+
+  void _applyWord(int? index, WordEntry entry) {
+    final duplicate = _words.indexed.any((e) => e.$1 != index && normalizeWord(e.$2.word) == normalizeWord(entry.word));
     if (duplicate) {
-      if (mounted) showSnack(context, 'Slovo „${result.word}“ už v tématu je');
+      if (mounted) showSnack(context, 'Slovo „${entry.word}“ už v tématu je');
       return;
     }
-    _changed(() => index == null ? _words.insert(0, result) : _words[index] = result);
+    _changed(() => index == null ? _words.insert(0, entry) : _words[index] = entry);
   }
 
   Future<void> _fillWithAi() async {
@@ -265,6 +274,14 @@ class _PackEditorScreenState extends State<PackEditorScreen> {
   }
 }
 
+/// What the word dialog gave back: the entry, and whether the user
+/// submitted with Enter (which means "add another" for a new word).
+class _WordResult {
+  const _WordResult(this.entry, {this.entered = false});
+  final WordEntry entry;
+  final bool entered;
+}
+
 class _WordDialog extends StatefulWidget {
   const _WordDialog({this.entry});
   final WordEntry? entry;
@@ -286,10 +303,14 @@ class _WordDialogState extends State<_WordDialog> {
     super.dispose();
   }
 
-  void _submit() => Navigator.pop(
-        context,
-        WordEntry(word: _word.text.trim(), hint: _hint.text.trim(), similar: _similar.text.trim()),
-      );
+  /// Pops with [entered]; an empty secret word stays in the dialog.
+  void _submit({required bool entered}) {
+    if (_word.text.trim().isEmpty) return;
+    Navigator.pop(context, _WordResult(
+      WordEntry(word: _word.text.trim(), hint: _hint.text.trim(), similar: _similar.text.trim()),
+      entered: entered,
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -302,26 +323,31 @@ class _WordDialogState extends State<_WordDialog> {
             controller: _word,
             autofocus: true,
             textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(entered: true),
             decoration: const InputDecoration(labelText: 'Tajné slovo'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _hint,
             textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(entered: true),
             decoration: const InputDecoration(labelText: 'Nápověda pro impostora (nepovinné)'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _similar,
             textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
             decoration: const InputDecoration(labelText: 'Podobné slovo pro undercover (nepovinné)'),
-            onSubmitted: (_) => _submit(),
+            onSubmitted: (_) => _submit(entered: true),
           ),
         ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Zrušit')),
-        FilledButton(onPressed: _submit, child: const Text('Hotovo')),
+        FilledButton(onPressed: () => _submit(entered: false), child: const Text('Hotovo')),
       ],
     );
   }
