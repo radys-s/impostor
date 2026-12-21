@@ -482,7 +482,14 @@ class _AmbientBackgroundState extends State<AmbientBackground> with SingleTicker
             ),
           ),
         ),
-        widget.child,
+        // The backdrop stays full-bleed; the content keeps a phone-like column.
+        Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Layout.maxContentWidth),
+            child: widget.child,
+          ),
+        ),
       ],
     );
   }

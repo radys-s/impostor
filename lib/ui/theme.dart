@@ -39,6 +39,13 @@ abstract final class Party {
   static const confetti = [red, orange, yellow, green, pink, blue];
 }
 
+/// Layout tokens.
+abstract final class Layout {
+  /// Content column width on wide screens (desktop, tablet landscape). Wider
+  /// tiles and buttons stop reading as tappable cards and turn into bars.
+  static const maxContentWidth = 600.0;
+}
+
 ThemeData buildTheme(Brightness brightness, PlayContext context) {
   final dark = brightness == Brightness.dark;
   final base = ColorScheme.fromSeed(
