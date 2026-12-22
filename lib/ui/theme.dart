@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,7 +17,7 @@ abstract final class Party {
 
   /// Impostor card colour, the same in every context.
   static const impostor = LinearGradient(
-    colors: [Color(0xFFFF2E4D), Color(0xFFB0124A)],
+    colors: [Color(0xFFDC2742), Color(0xFFB0124A)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -37,6 +39,37 @@ abstract final class Party {
   );
 
   static const confetti = [red, orange, yellow, green, pink, blue];
+}
+
+/// Layout tokens.
+abstract final class Layout {
+  /// Content column width on wide screens (desktop, tablet landscape). Wider
+  /// tiles and buttons stop reading as tappable cards and turn into bars.
+  static const maxContentWidth = 600.0;
+}
+
+/// Text size floor. Party players read the phone at arm's length, so nothing
+/// in the app goes below [caption]; one-line help hints use [hint].
+abstract final class TextSizes {
+  static const caption = 13.0;
+  static const hint = 14.0;
+}
+
+/// WCAG contrast ratio between two colours (1 to 21).
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+}
+
+/// [color] itself when it is readable as text on [background] (4.5:1),
+/// otherwise [color] mixed towards [ink] just far enough to be.
+Color legibleOn(Color color, Color background, {required Color ink}) {
+  for (var t = 0.0; t <= 1.0; t += 0.05) {
+    final c = Color.lerp(color, ink, t)!;
+    if (contrastRatio(c, background) >= 4.5) return c;
+  }
+  return ink;
 }
 
 ThemeData buildTheme(Brightness brightness, PlayContext context) {
@@ -104,8 +137,14 @@ ThemeData buildTheme(Brightness brightness, PlayContext context) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       side: BorderSide.none,
       backgroundColor: scheme.surfaceContainerHighest,
-      selectedColor: scheme.primaryContainer,
-      labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+      // Solid primary, so the selected option reads at a glance even on the
+      // pale Kamarádi palette, where primaryContainer matched the other chips.
+      selectedColor: scheme.primary,
+      checkmarkColor: scheme.onPrimary,
+      labelStyle: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
+      ),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),

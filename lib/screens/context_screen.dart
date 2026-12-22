@@ -196,7 +196,7 @@ class _ContextTile extends StatelessWidget {
                               '18+',
                               style: TextStyle(
                                 fontWeight: FontWeight.w900,
-                                fontSize: 12,
+                                fontSize: TextSizes.caption,
                                 color: selected ? Colors.white : Party.red,
                               ),
                             ),

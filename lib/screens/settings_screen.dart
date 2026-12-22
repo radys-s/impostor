@@ -49,6 +49,12 @@ class SettingsScreen extends StatelessWidget {
                     value: s.haptics,
                     onChanged: (v) => state.updateAppSettings(s.copyWith(haptics: v)),
                   ),
+                  SwitchListTile(
+                    title: const Text('Nechat displej rozsvícený'),
+                    subtitle: const Text('Když běží časovač kola, telefon nezhasne.'),
+                    value: s.keepScreenOn,
+                    onChanged: (v) => state.updateAppSettings(s.copyWith(keepScreenOn: v)),
+                  ),
                 ],
               ),
             ),

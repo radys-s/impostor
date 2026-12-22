@@ -75,17 +75,20 @@ class _PackEditorScreenState extends State<PackEditorScreen> {
   }
 
   Future<void> _editWord([int? index]) async {
-    final result = await showDialog<WordEntry>(
-      context: context,
-      builder: (_) => _WordDialog(entry: index == null ? null : _words[index]),
-    );
-    if (result == null || result.word.isEmpty) return;
-    final duplicate = _words.indexed.any((e) => e.$1 != index && normalizeWord(e.$2.word) == normalizeWord(result.word));
-    if (duplicate) {
-      if (mounted) showSnack(context, 'Slovo „${result.word}“ už v tématu je');
-      return;
-    }
-    _changed(() => index == null ? _words.insert(0, result) : _words[index] = result);
+    do {
+      final result = await showDialog<_WordResult>(
+        context: context,
+        builder: (_) => _WordDialog(
+          entry: index == null ? null : _words[index],
+          isTaken: (word) => _words.indexed.any((e) => e.$1 != index && normalizeWord(e.$2.word) == normalizeWord(word)),
+        ),
+      );
+      if (result == null || !mounted) return;
+      // Enter on a new word saves and keeps adding; editing never reopens.
+      final keepGoing = index == null && result.entered;
+      _changed(() => index == null ? _words.insert(0, result.entry) : _words[index] = result.entry);
+      if (!keepGoing) return;
+    } while (true);
   }
 
   Future<void> _fillWithAi() async {
@@ -93,12 +96,12 @@ class _PackEditorScreenState extends State<PackEditorScreen> {
     final added = await Navigator.of(context).push<List<WordEntry>>(
       MaterialPageRoute(builder: (_) => AiScreen(initialTopic: topic, existing: _words, returnWords: true)),
     );
-    if (added == null || added.isEmpty) return;
+    if (added == null || added.isEmpty || !mounted) return;
     _changed(() {
       _words = dedupeWords([..._words, ...added]);
       _fromAi = true;
     });
-    if (mounted) showSnack(context, 'Přidáno ${added.length} slov');
+    showSnack(context, 'Přidáno ${added.length} slov');
   }
 
   void _copy() {
@@ -205,7 +208,11 @@ class _PackEditorScreenState extends State<PackEditorScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          label: Icon(PackIcons.of(e), size: 22, semanticLabel: 'Ikona ${PackIcons.editorChoices.indexOf(e) + 1}'),
+                          label: Icon(
+                            PackIcons.of(e),
+                            size: 22,
+                            color: _emoji == e ? Theme.of(context).colorScheme.onPrimary : null,
+                            semanticLabel: 'Ikona ${PackIcons.editorChoices.indexOf(e) + 1}'),
                           showCheckmark: false,
                           selected: _emoji == e,
                           onSelected: (_) => _changed(() => _emoji = e),
@@ -265,9 +272,20 @@ class _PackEditorScreenState extends State<PackEditorScreen> {
   }
 }
 
+/// What the word dialog gave back: the entry, and whether the user
+/// submitted with Enter (which means "add another" for a new word).
+class _WordResult {
+  const _WordResult(this.entry, {this.entered = false});
+  final WordEntry entry;
+  final bool entered;
+}
+
 class _WordDialog extends StatefulWidget {
-  const _WordDialog({this.entry});
+  const _WordDialog({this.entry, required this.isTaken});
   final WordEntry? entry;
+
+  /// Whether the pack already has this word in another row.
+  final bool Function(String word) isTaken;
 
   @override
   State<_WordDialog> createState() => _WordDialogState();
@@ -278,6 +296,8 @@ class _WordDialogState extends State<_WordDialog> {
   late final _hint = TextEditingController(text: widget.entry?.hint ?? '');
   late final _similar = TextEditingController(text: widget.entry?.similar ?? '');
 
+  String? _error;
+
   @override
   void dispose() {
     _word.dispose();
@@ -286,10 +306,19 @@ class _WordDialogState extends State<_WordDialog> {
     super.dispose();
   }
 
-  void _submit() => Navigator.pop(
-        context,
-        WordEntry(word: _word.text.trim(), hint: _hint.text.trim(), similar: _similar.text.trim()),
-      );
+  /// Pops with [entered]; an empty or duplicate secret word stays in the dialog.
+  void _submit({required bool entered}) {
+    final word = _word.text.trim();
+    if (word.isEmpty) return;
+    if (widget.isTaken(word)) {
+      setState(() => _error = 'Slovo „$word“ už v tématu je');
+      return;
+    }
+    Navigator.pop(context, _WordResult(
+      WordEntry(word: word, hint: _hint.text.trim(), similar: _similar.text.trim()),
+      entered: entered,
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -302,26 +331,34 @@ class _WordDialogState extends State<_WordDialog> {
             controller: _word,
             autofocus: true,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Tajné slovo'),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(entered: true),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: InputDecoration(labelText: 'Tajné slovo', errorText: _error),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _hint,
             textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(entered: true),
             decoration: const InputDecoration(labelText: 'Nápověda pro impostora (nepovinné)'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _similar,
             textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
             decoration: const InputDecoration(labelText: 'Podobné slovo pro undercover (nepovinné)'),
-            onSubmitted: (_) => _submit(),
+            onSubmitted: (_) => _submit(entered: true),
           ),
         ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Zrušit')),
-        FilledButton(onPressed: _submit, child: const Text('Hotovo')),
+        FilledButton(onPressed: () => _submit(entered: false), child: const Text('Hotovo')),
       ],
     );
   }

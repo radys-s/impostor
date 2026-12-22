@@ -70,21 +70,41 @@ M ≈ a day, L more).
    and time-up is signalled only by vibration and red digits, which are easy to
    miss in a loud room. Evidence: `_RoundScreenState._toggleTimer`.
    Effort S for the deadline, M with a wake lock (needs a new plugin).
+   After the fix: the timer compares against a wall-clock deadline
+   (`lib/logic/countdown.dart`), and the opt-in setting "Nechat displej
+   rozsvícený" keeps the screen on only while the timer runs:
+   `timer-after.png`, `keep-screen-on-after.png`. The wake lock itself still
+   needs a check on a real phone. Time-up signalling is unchanged.
 7. **Adding words to a custom pack takes a dialog per word.** Enter in the
    "Tajné slovo" field does nothing; only the third, optional field submits.
    Ten words cost 20 taps. Effort S (Enter submits and reopens) to M (inline
    quick-add field like on the players screen).
+   After the fix: Enter in any field saves a new word and reopens an empty
+   dialog, so ten words cost 2 taps plus typing: `pack-editor-enter-after.png`.
 8. **The AI plugin can be installed while its server is not set up.** The store
    card says "Server zatím není zapojený" yet offers "Přidat"; after installing,
    every attempt ends in an error. Evidence: `audit-store.png`. Effort S.
+   After the fix: without a server the card shows "V této verzi zatím není k
+   dispozici" instead of the button; an installed AI plugin stays removable:
+   `store-ai-after.png`.
 9. **Small or low-contrast text for arm's length.** Hints such as "Klepni na
    jméno a přejmenuj · táhni a změň pořadí" are 12 px grey; the selected
    ChoiceChip (pale yellow on beige) is hard to tell from the others in the
    Kamarádi theme; pack subtitles are grey on beige. Evidence:
    `audit-options.png`, `audit-players.png`. Effort M (touches the theme).
+   After the fix: no text below 13 px, selected chips use the primary colour
+   (was 1.00:1 against unselected in light mode), the round's event label
+   darkens to 4.5:1; `test/readability_test.dart` guards all three:
+   `chips-after-light.png`, `chips-after-dark.png`, `event-label-after.png`.
+   White text on the context cards was as low as 1.46:1; every context and
+   the impostor card now use darker stops of the same hue (at least 4.5:1,
+   tested along the whole gradient), while the bright colours stay for
+   accents: `gradient-after-*.png` (Kamarádi and Rodina).
 10. **Desktop width stretches everything edge to edge.** Tiles and buttons
     become 1,250 px wide bars. Evidence: `audit-desktop-tab.png`. Effort S
     (cap the content width).
+    After the fix: content is capped at 600 px and centred:
+    `desktop-width-after.png`, `desktop-round-after.png`.
 
 Smaller notes, not ranked:
 
@@ -106,8 +126,8 @@ Smaller notes, not ranked:
 | 3 | 4 | Players: autofocus and undo remove | Medium: every setup | S | yes |
 | 4 | 5 | Skip the done card, go straight to the round | Medium: every round | S | yes |
 | 5 | 3 | Keyboard focus and button semantics in `Pressable` | Medium: desktop and screen readers | S–M | yes |
-| 6 | 6 | Timer keeps time while the phone sleeps; clearer time-up | Medium (timer is opt-in) | S (M with wake lock) | next |
-| 7 | 7 | Enter adds a word in the pack editor | Low–medium | S | next |
-| 8 | 8 | Hide "Přidat" for AI when no server is set | Low | S | next |
-| 9 | 9 | Contrast and minimum text size | Medium | M | next |
-| 10 | 10 | Cap content width on desktop | Low | S | next |
+| 6 | 6 | Timer keeps time while the phone sleeps; clearer time-up | Medium (timer is opt-in) | S (M with wake lock) | done |
+| 7 | 7 | Enter adds a word in the pack editor | Low–medium | S | done |
+| 8 | 8 | Hide "Přidat" for AI when no server is set | Low | S | done |
+| 9 | 9 | Contrast and minimum text size | Medium | M | done |
+| 10 | 10 | Cap content width on desktop | Low | S | done |
