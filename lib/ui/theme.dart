@@ -17,7 +17,7 @@ abstract final class Party {
 
   /// Impostor card colour, the same in every context.
   static const impostor = LinearGradient(
-    colors: [Color(0xFFFF2E4D), Color(0xFFB0124A)],
+    colors: [Color(0xFFDC2742), Color(0xFFB0124A)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );

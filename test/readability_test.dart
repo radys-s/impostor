@@ -62,12 +62,13 @@ void main() {
     expect(colorOf('Ne'), theme.colorScheme.onSurface);
   });
 
-  test('white text reads at 4.5:1 across the Rodina and Kamarádi card gradients', () {
-    for (final context in [PlayContext.family, PlayContext.friends]) {
-      final stops = context.gradient.colors;
+  test('white text reads at 4.5:1 across every card gradient', () {
+    final gradients = {for (final c in PlayContext.values) c.label: c.gradient, 'Impostor': Party.impostor};
+    for (final MapEntry(key: label, value: gradient) in gradients.entries) {
+      final stops = gradient.colors;
       for (var i = 0; i <= 10; i++) {
         final c = Color.lerp(stops.first, stops.last, i / 10)!;
-        expect(contrastRatio(Colors.white, c), greaterThanOrEqualTo(4.5), reason: '${context.label} at ${i * 10} %');
+        expect(contrastRatio(Colors.white, c), greaterThanOrEqualTo(4.5), reason: '$label at ${i * 10} %');
       }
     }
   });

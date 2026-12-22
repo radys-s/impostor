@@ -43,6 +43,7 @@ enum PlayContext {
     tagline: 'Všechno dohromady, i pikantní',
     audiences: {Audience.family, Audience.friends, Audience.adult},
     colors: [Color(0xFFFF3D57), Color(0xFFFFB800)],
+    cardColors: [Color(0xFFD63349), Color(0xFF956C00)],
     adult: true,
     impostorLine: 'Neznáš slovo. Hraj to s jistotou.',
   ),
@@ -53,6 +54,7 @@ enum PlayContext {
     tagline: 'Spicy témata jen pro dospělé',
     audiences: {Audience.adult},
     colors: [Color(0xFFFF2E88), Color(0xFF8A2BE2)],
+    cardColors: [Color(0xFFD82773), Color(0xFF8A2BE2)],
     adult: true,
     impostorLine: 'Neznáš slovo. Svůdně zamlžuj a nenech se chytit.',
   );
