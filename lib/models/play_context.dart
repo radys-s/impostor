@@ -23,6 +23,7 @@ enum PlayContext {
     tagline: 'V pohodě pro všechny generace',
     audiences: {Audience.family},
     colors: [Color(0xFF16C784), Color(0xFFB8E62E)],
+    cardColors: [Color(0xFF0F8458), Color(0xFF627E0F)],
     impostorLine: 'Neznáš slovo. Tvař se nenápadně.',
   ),
   friends(
@@ -32,6 +33,7 @@ enum PlayContext {
     tagline: 'Drzejší slova, víc smíchu · 13+',
     audiences: {Audience.family, Audience.friends},
     colors: [Color(0xFFFFB800), Color(0xFFFF6B1A)],
+    cardColors: [Color(0xFF966D00), Color(0xFFCC4800)],
     impostorLine: 'Neznáš slovo. Blafuj, jako by na tom záviselo všechno.',
   ),
   mix(
@@ -63,6 +65,7 @@ enum PlayContext {
     required this.audiences,
     required this.colors,
     required this.impostorLine,
+    this.cardColors,
     this.adult = false,
   });
 
@@ -74,12 +77,16 @@ enum PlayContext {
   final List<Color> colors;
   final String impostorLine;
 
+  /// Darker stops of [colors] (same hue) for surfaces that carry white text,
+  /// when the bright brand colours are under 4.5:1 against white.
+  final List<Color>? cardColors;
+
   /// Needs an 18+ confirmation before it can be picked.
   final bool adult;
 
   Color get accent => colors.first;
   LinearGradient get gradient =>
-      LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight);
+      LinearGradient(colors: cardColors ?? colors, begin: Alignment.topLeft, end: Alignment.bottomRight);
 
   /// Audience given to packs created (by hand or AI) while in this context.
   Audience get defaultAudience => switch (this) {

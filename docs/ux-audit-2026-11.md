@@ -96,8 +96,11 @@ M ≈ a day, L more).
    (was 1.00:1 against unselected in light mode), the round's event label
    darkens to 4.5:1; `test/readability_test.dart` guards all three:
    `chips-after-light.png`, `chips-after-dark.png`, `event-label-after.png`.
-   Still weak: white text on the light Kamarádi and Rodina gradients
-   (about 1.9:1); changing it would change the brand look.
+   White text on the Kamarádi and Rodina cards was as low as 1.46:1; their
+   card gradients now use darker stops of the same hue (at least 4.6:1,
+   tested along the whole gradient), while the bright colours stay for
+   accents: `gradient-after-*.png`. Mix and Freaky still go down to 1.73:1
+   and 3.5:1.
 10. **Desktop width stretches everything edge to edge.** Tiles and buttons
     become 1,250 px wide bars. Evidence: `audit-desktop-tab.png`. Effort S
     (cap the content width).
