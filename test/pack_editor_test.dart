@@ -88,6 +88,30 @@ void main() {
     expect(find.text('Nové slovo'), findsNothing);
   });
 
+  testWidgets('a duplicate word keeps the dialog and everything typed in it', (tester) async {
+    await pumpPackEditor(tester);
+
+    await tester.tap(find.text('Slovo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), 'Brambora');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(1), 'brambora');
+    await tester.enterText(find.byType(TextField).at(2), 'roste v zemi');
+    await tester.tap(find.text('Hotovo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Slovo „brambora“ už v tématu je'), findsOneWidget);
+    expect(find.text('roste v zemi'), findsOneWidget);
+
+    // Correcting the word saves it with the hint already typed.
+    await tester.enterText(find.byType(TextField).at(1), 'Batát');
+    await tester.tap(find.text('Hotovo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Batát'), findsOneWidget);
+    expect(find.text('nápověda: roste v zemi'), findsOneWidget);
+  });
+
   testWidgets('the selected pack icon stays readable on the selected chip', (tester) async {
     await pumpPackEditor(tester);
     final scheme = Theme.of(tester.element(find.byType(PackEditorScreen))).colorScheme;
