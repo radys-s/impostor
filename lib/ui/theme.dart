@@ -31,12 +31,19 @@ abstract final class Party {
     end: Alignment.bottomRight,
   );
 
-  /// Jester card: loud yellow to green.
+  /// Result banners. They carry white text, so every stop keeps 4.5:1 with it.
+  static const civiliansWin = LinearGradient(colors: [Color(0xFF0F8458), Color(0xFF966D00)]);
+  static const impostorsWin = LinearGradient(colors: [Color(0xFFD82773), Color(0xFF8A2BE2)]);
+
+  /// Jester: yellow to green.
   static const jester = LinearGradient(
-    colors: [Color(0xFFFFB800), Color(0xFF16C784)],
+    colors: [Color(0xFF966D00), Color(0xFF0F8458)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  /// Laid over a gradient button while it is held, under its white label.
+  static const holdFill = Color(0x40000000);
 
   static const confetti = [red, orange, yellow, green, pink, blue];
 }

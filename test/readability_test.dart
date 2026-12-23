@@ -63,12 +63,27 @@ void main() {
   });
 
   test('white text reads at 4.5:1 across every card gradient', () {
-    final gradients = {for (final c in PlayContext.values) c.label: c.gradient, 'Impostor': Party.impostor};
+    final gradients = {
+      for (final c in PlayContext.values) c.label: c.gradient,
+      'Impostor': Party.impostor,
+      'Players win': Party.civiliansWin,
+      'Impostors win': Party.impostorsWin,
+      'Jester wins': Party.jester,
+    };
     for (final MapEntry(key: label, value: gradient) in gradients.entries) {
       final stops = gradient.colors;
       for (var i = 0; i <= 10; i++) {
         final c = Color.lerp(stops.first, stops.last, i / 10)!;
         expect(contrastRatio(Colors.white, c), greaterThanOrEqualTo(4.5), reason: '$label at ${i * 10} %');
+      }
+    }
+  });
+
+  test('the hold button label stays readable while it fills', () {
+    for (final context in PlayContext.values) {
+      for (final stop in context.gradient.colors) {
+        final held = Color.alphaBlend(Party.holdFill, stop);
+        expect(contrastRatio(Colors.white, held), greaterThanOrEqualTo(4.5), reason: context.label);
       }
     }
   });
