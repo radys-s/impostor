@@ -345,7 +345,7 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
                     builder: (context, _) => FractionallySizedBox(
                       alignment: Alignment.centerLeft,
                       widthFactor: _c.value,
-                      child: ColoredBox(color: Colors.white.withValues(alpha: 0.32)),
+                      child: const ColoredBox(color: Party.holdFill),
                     ),
                   ),
                 ),

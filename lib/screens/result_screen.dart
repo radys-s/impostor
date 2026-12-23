@@ -473,9 +473,9 @@ class _WinnerBanner extends StatelessWidget {
           '${points ? ' +2 body' : ''}';
     }
     final g = switch (winner) {
-      Winner.civilians => const LinearGradient(colors: [Party.green, Party.yellow]),
+      Winner.civilians => Party.civiliansWin,
       Winner.jester => Party.jester,
-      Winner.impostors => const LinearGradient(colors: [Party.pink, Party.violet]),
+      Winner.impostors => Party.impostorsWin,
     };
     return Container(
       padding: const EdgeInsets.all(20),
